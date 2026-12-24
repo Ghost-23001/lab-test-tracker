@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lab Test Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">L</span> Lab Test Tracker</a>
+      <span class="topbar-note">Laboratory activity overview</span>
+    </header>
+
+    <main class="page">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">OVERVIEW</p>
+          <h1>Lab test activity</h1>
+          <p class="subheading">Track test volumes and categories across a selected period.</p>
+        </div>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="panel period-panel">
+        <form class="period-form" method="get" action="{{ url_for('dashboard') }}">
+          <div class="field">
+            <label for="start_date">From</label>
+            <input id="start_date" name="start_date" type="date" value="{{ start_date }}" required>
+          </div>
+          <div class="field">
+            <label for="end_date">Through</label>
+            <input id="end_date" name="end_date" type="date" value="{{ end_date }}" required>
+          </div>
+          <button class="button button-primary" type="submit">Apply dates</button>
+        </form>
+        <p class="range-caption">Showing {{ start_date }} through {{ end_date }} (inclusive)</p>
+      </section>
+
+      <section class="stats-grid" aria-label="Period summary">
+        <article class="stat-card">
+          <span class="stat-label">Total tests</span>
+          <strong>{{ total }}</strong>
+          <span class="stat-detail">performed in this period</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Categories</span>
+          <strong>{{ summary|length }}</strong>
+          <span class="stat-detail">with recorded activity</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Test types</span>
+          <strong>{{ test_types }}</strong>
+          <span class="stat-detail">distinct test names</span>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">BREAKDOWN</p>
+              <h2>Tests by category</h2>
+            </div>
+            <span class="muted">{{ summary|length }} categories</span>
+          </div>
+          {% if summary %}
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Category</th><th class="number">Tests</th><th class="number">Share</th></tr></thead>
+                <tbody>
+                  {% for item in summary %}
+                    <tr>
+                      <td><span class="category-dot"></span>{{ item.category }}</td>
+                      <td class="number">{{ item.test_count }}</td>
+                      <td class="number">{{ "%.1f"|format(item.test_count * 100 / total) }}%</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="empty-state"><span class="empty-icon">—</span><p>No tests found for these dates.</p><span>Add a test or import a CSV to get started.</span></div>
+          {% endif %}
+        </article>
+
+        <aside class="panel tools-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">DATA ENTRY</p><h2>Add a test</h2></div>
+          </div>
+          <form method="post" action="{{ url_for('add_test') }}" class="stack-form">
+            <div class="field">
+              <label for="test_name">Test name</label>
+              <input id="test_name" name="test_name" type="text" maxlength="200" placeholder="e.g. Complete blood count" required>
+            </div>
+            <div class="field">
+              <label for="category">Category</label>
+              <input id="category" name="category" type="text" maxlength="100" placeholder="e.g. Hematology" required>
+            </div>
+            <div class="field">
+              <label for="test_date">Date performed</label>
+              <input id="test_date" name="test_date" type="date" value="{{ end_date }}" required>
+            </div>
+            <button class="button button-primary button-full" type="submit">Add lab test</button>
+          </form>
+          <div class="divider"></div>
+          <div class="panel-heading import-heading">
+            <div><p class="eyebrow">BULK ENTRY</p><h2>Import CSV</h2></div>
+          </div>
+          <p class="help-text">Required columns: <code>test_date,test_name,category</code></p>
+          <form method="post" action="{{ url_for('import_csv') }}" enctype="multipart/form-data" class="stack-form">
+            <div class="field">
+              <label for="file">CSV file</label>
+              <input id="file" name="file" type="file" accept=".csv,text/csv" required>
+            </div>
+            <button class="button button-secondary button-full" type="submit">Import records</button>
+          </form>
+        </aside>
+      </section>
+
+      <section class="panel records-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">DETAIL</p><h2>Tests performed</h2></div>
+          <span class="muted">{{ records|length }} records</span>
+        </div>
+        {% if records %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Test name</th><th>Category</th></tr></thead>
+              <tbody>
+                {% for record in records %}
+                  <tr><td class="date-cell">{{ record.test_date }}</td><td>{{ record.test_name }}</td><td><span class="category-pill">{{ record.category }}</span></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state compact"><p>No matching test records.</p></div>
+        {% endif %}
+      </section>
+
+      <footer>Lab Test Tracker <span>·</span> Data is stored locally in SQLite.</footer>
+    </main>
+  </body>
+</html>
